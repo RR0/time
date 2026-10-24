@@ -54,6 +54,7 @@ export class Level2DateRenderer extends Level0DateRenderer {
       comp.uncertainGroup && !comp.uncertainComponent && !after.some(next => next.uncertain),
       comp.approximateGroup && !comp.approximateComponent && !after.some(next => next.approximate)
     )
-    return prefix + comp.toString(Level2DateRenderer.valueRenderer) + suffix
+    const value = Level0DateRenderer.isRange(comp) ? Level0DateRenderer.unspecified(comp) : comp.toString(Level2DateRenderer.valueRenderer)
+    return prefix + value + suffix
   }
 }

@@ -21,7 +21,39 @@ export class Level0DateRenderer {
    * @return {string}
    */
   renderComponent(date, name) {
-    return date[name].toString()
+    const comp = date[name]
+    return Level0DateRenderer.isRange(comp) ? Level0DateRenderer.unspecified(comp) + Level0DateRenderer.suffix(comp) : comp.toString()
+  }
+
+  /**
+   * @param {object} comp A date component.
+   * @return {boolean} If the component has unspecified digits ("XX"), and is thus read as the range of its possible values.
+   */
+  static isRange(comp) {
+    return Boolean(comp.start && comp.end) && comp.toString === Object.prototype.toString
+  }
+
+  /**
+   * @param {{start: Level0Component, end: Level0Component}} range The possible values of a component with unspecified digits.
+   * @return {string} The digits of the component, with an X for each unspecified one ("XX" for days 01 to 31, "19XX" for years 1900 to 1999).
+   */
+  static unspecified(range) {
+    const width = range.start.unit.name === "year" ? 4 : 2
+    const start = String(range.start.value).padStart(width, "0")
+    const end = String(range.end.value).padStart(width, "0")
+    let common = 0
+    while (common < start.length && start[common] === end[common]) {
+      common++
+    }
+    return start.substring(0, common) + "X".repeat(start.length - common)
+  }
+
+  /**
+   * @param {{uncertain?: boolean, approximate?: boolean}} range
+   * @return {string} The qualification of a range of values, as written after it (unspecified digits are from level 1).
+   */
+  static suffix(range) {
+    return range.uncertain ? range.approximate ? "%" : "?" : range.approximate ? "~" : ""
   }
 
   /**

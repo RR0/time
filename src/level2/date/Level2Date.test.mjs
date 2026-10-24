@@ -523,4 +523,48 @@ describe("Level2", () => {
       assert.ok(parsedDate.isEqual(date))
     })
   })
+  describe("unspecified digits", () => {
+
+    test("are rendered as written", () => {
+      for (const str of ["2023-10-XX", "2023-10-1X", "2023-10-3X", "2023-1X", "19XX", "199X-10", "2023-10-XXT19:00", "2023-0X-~XX", "2023-10-?XXT19:00"]) {
+        assert.strictEqual(Level2Date.fromString(str).toString(), str)
+      }
+    })
+
+    test("keep the qualification of the time that follows them", () => {
+      const date = Level2Date.fromString("2023-10-XX 19:00~")
+      assert.strictEqual(date.toString(), "2023-10-XXT19:00~")
+      assert.strictEqual(date.day.value, undefined)
+      assert.deepStrictEqual([date.day.start.value, date.day.end.value], [1, 31])
+      for (const name of ["year", "month", "day", "hour", "minute"]) {
+        assert.ok(date[name].approximateGroup, name)
+        assert.ok(!date[name].approximateComponent, name)
+      }
+    })
+
+    test("keep their own qualification", () => {
+      const date = Level2Date.fromString("2023-10-XX~")
+      assert.ok(date.day.approximate)
+      assert.ok(date.month.approximateGroup)
+      assert.ok(Level2Date.fromString("2023-10-~XX").day.approximateComponent)
+    })
+  })
+
+  describe("approximate time of day", () => {
+
+    test("qualified after the time, the whole date-time is approximate", () => {
+      for (const str of ["2023-10-12 19:00~", "2023-10-12T19:00~"]) {
+        const date = Level2Date.fromString(str)
+        assert.strictEqual(date.toString(), "2023-10-12T19:00~")
+        assert.ok(["year", "month", "day", "hour", "minute"].every(name => date[name].approximateGroup), str)
+      }
+    })
+
+    test("qualified before the hour, the hour is approximate", () => {
+      const date = Level2Date.fromString("2023-10-12 ~19:00")
+      assert.ok(date.hour.approximateComponent)
+      assert.ok(!date.minute.approximate)
+      assert.ok(!date.day.approximateComponent)
+    })
+  })
 })

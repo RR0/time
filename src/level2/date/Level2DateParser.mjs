@@ -102,6 +102,34 @@ export class Level2DateParser extends EDTFParser {
       )
   }
 
+  /**
+   * Sets the group qualification of a component: its own, and the one deduced from the next component's.
+   *
+   * A component with unspecified digits ("XX") is read as the range of its possible values, whose qualifications are those of its bounds:
+   * they are copied to the range, so that it tells them as a component does.
+   *
+   * @param {Level2Component | {start: Level2Component, end: Level2Component}} comp The component to qualify.
+   * @param {Level2Component | {start: Level2Component, end: Level2Component}} [next] The component that follows it, if any.
+   */
+  static qualify(comp, next) {
+    const bound = comp.start
+    if (bound && comp.end) {
+      comp.uncertainComponent = bound.uncertainComponent
+      comp.approximateComponent = bound.approximateComponent
+      comp.uncertainGroup = bound.uncertain || next?.uncertain || false
+      comp.approximateGroup = bound.approximate || next?.approximate || false
+      comp.uncertain = comp.uncertainComponent || comp.uncertainGroup
+      comp.approximate = comp.approximateComponent || comp.approximateGroup
+      for (const b of [comp.start, comp.end]) {
+        b.uncertain = comp.uncertainGroup
+        b.approximate = comp.approximateGroup
+      }
+    } else {
+      comp.uncertain = comp.uncertain || next?.uncertain || false
+      comp.approximate = comp.approximate || next?.approximate || false
+    }
+  }
+
   parseGroups(groups) {
     const millisecondStr = groups[Level2DateParser.millisecondGroup]
     const millisecond = millisecondStr ? Level0Millisecond.parseFraction(millisecondStr) : undefined
@@ -109,43 +137,37 @@ export class Level2DateParser extends EDTFParser {
     let second
     if (secondStr) {
       second = Level2Second.fromString(secondStr, undefined, new Level2SecondParser())
-      second.uncertain = second?.uncertain || false
-      second.approximate = second?.approximate || false
+      Level2DateParser.qualify(second)
     }
     const minuteStr = groups[Level2DateParser.minuteGroup]
     let minute
     if (minuteStr) {
       minute = Level2Minute.fromString(minuteStr, new Level2MinuteParser())
-      minute.uncertain = minute.uncertain || second?.uncertain || false
-      minute.approximate = minute.approximate || second?.approximate || false
+      Level2DateParser.qualify(minute, second)
     }
     const hourStr = groups[Level2DateParser.hourGroup]
     let hour
     if (hourStr) {
       hour = Level2Hour.fromString(hourStr, new Level2HourParser())
-      hour.uncertain = hour.uncertain || minute?.uncertain || false
-      hour.approximate = hour.approximate || minute?.approximate || false
+      Level2DateParser.qualify(hour, minute)
     }
     const dayStr = groups[Level2DateParser.dayGroup]
     let day
     if (dayStr) {
       day = Level2Day.fromString(dayStr, new Level2DayParser())
-      day.uncertain = day.uncertain || hour?.uncertain || false
-      day.approximate = day.approximate || hour?.approximate || false
+      Level2DateParser.qualify(day, hour)
     }
     const monthStr = groups[Level2DateParser.monthGroup]
     let month
     if (monthStr) {
       month = Level2Month.fromString(monthStr, new Level2MonthParser())
-      month.uncertain = month.uncertain || day?.uncertain || false
-      month.approximate = month.approximate || day?.approximate || false
+      Level2DateParser.qualify(month, day)
     }
     const yearStr = groups[Level2DateParser.yearGroup]
     let year
     if (yearStr) {
       year = Level2Year.fromString(yearStr, undefined, new Level2YearParser())
-      year.uncertain = year.uncertain || month?.uncertain || false
-      year.approximate = year.approximate || month?.approximate || false
+      Level2DateParser.qualify(year, month)
     }
     const timeshiftStr = groups[Level2DateParser.timeshiftGroup]
     const timeshift = timeshiftStr ? Level2Timeshift.fromString(timeshiftStr, new Level1TimeshiftParser(),

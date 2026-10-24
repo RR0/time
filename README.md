@@ -117,6 +117,13 @@ In level 2 dates, the scope of a qualification (`?` uncertain, `~` approximate, 
 `approximate` and `uncertain` are true for both levels. `toString()` writes each qualification where it applies, and reading the result gives the same scopes
 (`2004-~06` is not rendered `2004~-06~`), except that a qualification deduced from another one is not written (`2004~-06~` is rendered `2004-06~`).
 
+A qualification written after a time applies to the whole date and time: `2023-10-12T19:00~` is an approximate date-time (all its components are `approximateGroup`), while `2023-10-12T~19:00` qualifies the hour only.
+
+#### Unspecified digits
+
+A component with unspecified digits (`2023-10-XX`, `199X`) is read as the range of its possible values (`date.day.start` and `date.day.end`, with no `value`).
+It holds the qualifications of the component as any component does (`2023-10-XXT19:00~` is approximate at the day level too), and is rendered as written.
+
 #### Strict parsing
 
 Parsers require the whole string to match, so `1948abc` is rejected (an `EDTFError` is thrown), rather than parsed as `1948` with `abc` silently dropped.
