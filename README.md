@@ -1,6 +1,9 @@
-# @rr0/time [![CircleCI](https://dl.circleci.com/status-badge/img/gh/RR0/time/tree/master.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/gh/RR0/time/tree/master)
+# @rr0/time
 
-Zero-dependency JavaScript API for managing fuzzy dates.
+[![npm](https://img.shields.io/npm/v/@rr0/time)](https://www.npmjs.com/package/@rr0/time)
+
+Zero-dependency JavaScript API for managing fuzzy dates: "around June 2025", "maybe 1952", "some day of October 2023",
+"between 1972 and 1974"…
 
 This package implements [EDTF](https://www.loc.gov/standards/datetime/) (levels 0, 1 and 2), 
 which extended over the [ISO-8601](https://www.iso.org/iso-8601-date-and-time-format.html) standard to add fuzziness, 
@@ -19,11 +22,55 @@ By fuzziness, we mean:
 | Level 2 (2019) | ISO-8601-2 (Extensions)  | Per-component date fuzziness, digits uncertainty, extended seasons w/ quarters, dates sets, exponential years |
 | Level 3        | ISO-8601-3               | Seasons intervals                                                                                             |
 
-Accordingly, this API is split in level-specific sub-packages. 
+Accordingly, this API is split in level-specific sub-packages.
 
 You can use `Level0Date` only for instance, but using `Level2Date` will implicitly rely on `Level1Date` which implicitly rely on `Level0Date`,
 as each of those standards are extending one on another.
 
+## Installation
+
+```shell
+npm install @rr0/time
+```
+
+This is an ES module, for Node and browsers, with its TypeScript declarations included.
+
+## Quick start
+
+```js
+import { Level2Date, Level2Duration, Level2Interval } from "@rr0/time"
+
+// Read a date, and what is known about it
+const date = Level2Date.fromString("1965-07-01~")
+date.year.value    // 1965
+date.approximate   // true
+date.uncertain     // false
+date.toString()    // "1965-07-01~"
+
+// Create one
+new Level2Date({ year: 2024, month: 8, day: 25 }).toString()  // "2024-08-25"
+
+// Compare and sort
+const birth = Level2Date.fromString("1910-05-01")
+const death = Level2Date.fromString("1986-04-27")
+birth.isBefore(death)                             // true
+const sorted = [death, birth].sort((a, b) => a.compare(b))  // birth, then death
+
+// Durations and intervals
+Level2Duration.between(birth, death).toSpec().years.value  // 75
+const interval = Level2Interval.fromString("1952-07-19/1952-07-26")
+interval.start.toString()                         // "1952-07-19"
+
+// Unspecified digits are a range
+const nineties = Level2Date.fromString("199X")
+nineties.year.start.value                         // 1990
+nineties.year.end.value                           // 1999
+
+// What is not entirely a date is rejected
+Level2Date.fromString("1948abc")                  // throws an EDTFError
+```
+
+Use the `Level2…` classes unless you want to restrict what is accepted: they support everything the other levels do.
 
 ## Data types
 This package supports fuzziness/no fuzziness for:
@@ -34,9 +81,9 @@ This package supports fuzziness/no fuzziness for:
 
 ## Features
 Each data type can be:
-- **instantiated** programmatically (like `new EdtfDate({year: 2024, month: 8, day: 25, uncertain: true})`);
-- **parsed** from EDTF strings by default (like `EdtfDate.fromString("2024-08-25~")`), but you can use your own parser;
-- **rendered** in EDTF format by default (like `edtfDate.toString()`), but you can use your own renderer, to render in some language words for instance.
+- **instantiated** programmatically (like `new Level2Date({year: 2024, month: 8, day: 25})`);
+- **parsed** from EDTF strings by default (like `Level2Date.fromString("2024-08-25~")`), but you can use your own parser;
+- **rendered** in EDTF format by default (like `date.toString()`), but you can use your own renderer, to render in some language words for instance.
 
 ## Bundle size
 
@@ -163,3 +210,28 @@ Decimal fractions (`P1.5Y`) and weeks (`P2W`) are not supported yet. Levels 0 an
 Dates, date components (year, month, etc.), intervals or durations can be instantiated through their own constructors.
 
 See details in [the Wiki](https://github.com/RR0/time/wiki).
+
+## Recent changes
+
+- **2.2.1**: unspecified digits (`2023-10-XX`) are rendered as written, and keep their qualification.
+- **2.2.0**: the `PT`, `MT`, `CT` and `ET` time zones, which are standard or daylight time depending on the date.
+- **2.1.0**: the `GMT` time zone.
+- **2.0.0** (breaking): parsers require the whole string to match (see [strict parsing](#strict-parsing)), and the `strict` option is removed.
+- **1.1.0**: milliseconds, ISO 8601 durations, and the scope of qualifications.
+- **1.0.0**: data classes no longer depend on parsers, for [smaller bundles](#bundle-size).
+
+## Related packages
+
+- [`@rr0/data`](https://www.npmjs.com/package/@rr0/data): people, organizations, events and sources, dated with this package
+- [`@rr0/cms`](https://www.npmjs.com/package/@rr0/cms): renders these dates as text in web pages, in English and French
+
+## Development
+
+```shell
+npm install
+npm test
+```
+
+## License
+
+MIT
